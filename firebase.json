@@ -1,0 +1,1 @@
+{"firestore":{"rules":"firestore.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"tracker-34fa5","appId":"1:1000817557855:android:a45aed19fde108e4cc76ea","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"tracker-34fa5","configurations":{"web":"1:1000817557855:web:7815da3eacf74576cc76ea"}}}}}}

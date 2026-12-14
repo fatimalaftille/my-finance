@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Expense Tracker (Windows)",
+      "type": "shell",
+      "command": "flutter run -d windows",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Test Expense Tracker",
+      "type": "shell",
+      "command": "flutter test",
+      "problemMatcher": [],
+      "group": "test"
+    }
+  ]
+}

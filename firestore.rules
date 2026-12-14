@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, create, update: if ownsUser(userId);
+
+      match /transactions/{transactionId} {
+        allow read, create, update, delete: if ownsUser(userId);
+      }
+
+      match /budgets/{budgetId} {
+        allow read, create, update, delete: if ownsUser(userId);
+      }
+    }
+  }
+}

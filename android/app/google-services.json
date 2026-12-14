@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1000817557855",
+    "project_id": "tracker-34fa5",
+    "storage_bucket": "tracker-34fa5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1000817557855:android:a45aed19fde108e4cc76ea",
+        "android_client_info": {
+          "package_name": "com.example.expense_tracker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1000817557855-8virh048gnu9kl046jigdqol6bme4738.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwajgB7h-fuT18O4rA1OUOXkpR8RSVHX0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1000817557855-8virh048gnu9kl046jigdqol6bme4738.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
