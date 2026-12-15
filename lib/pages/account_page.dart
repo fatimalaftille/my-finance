@@ -1,22 +1,28 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../firebase.dart';
+import '../services/profile_image_service.dart';
 import '../theme/appearance.dart';
 import '../utils/finance_utils.dart';
+import '../widgets/profile_photo_editor.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({
     required this.user,
     required this.authService,
     this.appearanceSettings,
+    this.profileImageService,
     super.key,
   });
 
   final User user;
   final AuthService authService;
   final AppearanceSettings? appearanceSettings;
+  final ProfileImageService? profileImageService;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -24,6 +30,8 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   bool _settingsSelected = false;
+  late final ProfileImageService _profileImages =
+      widget.profileImageService ?? FirebaseProfileImageService();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -66,15 +74,16 @@ class _AccountPageState extends State<AccountPage> {
                 authService: widget.authService,
                 appearanceSettings: widget.appearanceSettings,
               )
-            : _ProfileContent(user: widget.user),
+            : _ProfileContent(user: widget.user, imageService: _profileImages),
       ),
     ],
   );
 }
 
 class _ProfileContent extends StatefulWidget {
-  const _ProfileContent({required this.user});
+  const _ProfileContent({required this.user, required this.imageService});
   final User user;
+  final ProfileImageService imageService;
 
   @override
   State<_ProfileContent> createState() => _ProfileContentState();
@@ -82,6 +91,9 @@ class _ProfileContent extends StatefulWidget {
 
 class _ProfileContentState extends State<_ProfileContent> {
   late final TextEditingController _nameController;
+  late final StreamSubscription<String?> _imageSubscription;
+  String? _profileImageUrl;
+  String? _imageLoadError;
   bool _saving = false;
   String? _error;
   String? _success;
@@ -95,10 +107,29 @@ class _ProfileContentState extends State<_ProfileContent> {
     _nameController = TextEditingController(
       text: widget.user.displayName ?? '',
     );
+    _imageSubscription = widget.imageService
+        .watchProfileImage(widget.user.uid)
+        .listen(
+          (imageUrl) {
+            if (!mounted) return;
+            setState(() {
+              _profileImageUrl = imageUrl;
+              _imageLoadError = null;
+            });
+          },
+          onError: (Object error) {
+            if (mounted) {
+              setState(
+                () => _imageLoadError = 'Could not load your profile picture. Check your connection.',
+              );
+            }
+          },
+        );
   }
 
   @override
   void dispose() {
+    _imageSubscription.cancel();
     _nameController.dispose();
     super.dispose();
   }
@@ -143,19 +174,23 @@ class _ProfileContentState extends State<_ProfileContent> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Center(
-              child: CircleAvatar(
-                radius: 34,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                child: Text(
-                  _initials,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              child: ProfilePhotoEditor(
+                userId: widget.user.uid,
+                initials: _initials,
+                imageUrl: _profileImageUrl,
+                service: widget.imageService,
               ),
             ),
+            if (_imageLoadError != null) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: Text(
+                  _imageLoadError!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Center(
               child: Text(

@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../data/finance_repository.dart';
 import '../firebase.dart';
+import '../services/profile_image_service.dart';
 import '../theme/appearance.dart';
 import 'account_page.dart';
 import 'analytics_page.dart';
 import 'budgets_page.dart';
 import 'dashboard_page.dart';
+import '../widgets/profile_photo_editor.dart';
 import 'transactions_page.dart';
 
 class ExpenseAppShell extends StatefulWidget {
@@ -16,6 +18,7 @@ class ExpenseAppShell extends StatefulWidget {
     required this.authService,
     required this.appearanceSettings,
     this.dataSource,
+    this.profileImageService,
     super.key,
   });
 
@@ -23,6 +26,7 @@ class ExpenseAppShell extends StatefulWidget {
   final AuthService authService;
   final AppearanceSettings appearanceSettings;
   final FinanceDataSource? dataSource;
+  final ProfileImageService? profileImageService;
 
   @override
   State<ExpenseAppShell> createState() => _ExpenseAppShellState();
@@ -31,6 +35,8 @@ class ExpenseAppShell extends StatefulWidget {
 class _ExpenseAppShellState extends State<ExpenseAppShell> {
   late final FinanceDataSource _repository =
       widget.dataSource ?? FinanceRepository();
+  late final ProfileImageService _profileImages =
+      widget.profileImageService ?? FirebaseProfileImageService();
   int _selectedIndex = 0;
 
   late final List<Widget> _pages = [
@@ -46,23 +52,8 @@ class _ExpenseAppShellState extends State<ExpenseAppShell> {
       user: widget.user,
       authService: widget.authService,
       appearanceSettings: widget.appearanceSettings,
+      profileImageService: _profileImages,
     ),
-  ];
-
-  static const _destinations = <_Destination>[
-    _Destination(
-      'Dashboard',
-      Icons.space_dashboard_outlined,
-      Icons.space_dashboard,
-    ),
-    _Destination(
-      'Transactions',
-      Icons.receipt_long_outlined,
-      Icons.receipt_long,
-    ),
-    _Destination('Budgets', Icons.track_changes_outlined, Icons.track_changes),
-    _Destination('Analytics', Icons.query_stats_outlined, Icons.query_stats),
-    _Destination('Profile', Icons.person_outline, Icons.person),
   ];
 
   void _selectPage(int index) => setState(() => _selectedIndex = index);
@@ -78,8 +69,8 @@ class _ExpenseAppShellState extends State<ExpenseAppShell> {
               children: [
                 _DesktopNavigation(
                   selectedIndex: _selectedIndex,
-                  destinations: _destinations,
                   user: widget.user,
+                  profileImageService: _profileImages,
                   onSelect: _selectPage,
                   onSignOut: widget.authService.signOut,
                 ),
@@ -101,21 +92,11 @@ class _ExpenseAppShellState extends State<ExpenseAppShell> {
           bottom: false,
           child: IndexedStack(index: _selectedIndex, children: _pages),
         ),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: FinanceBottomNavigation(
           selectedIndex: _selectedIndex,
-          onDestinationSelected: _selectPage,
-          destinations: _destinations
-              .map(
-                (destination) => NavigationDestination(
-                  icon: Icon(destination.icon),
-                  selectedIcon: Icon(
-                    destination.selectedIcon,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  label: destination.label,
-                ),
-              )
-              .toList(),
+          user: widget.user,
+          profileImageService: _profileImages,
+          onSelect: _selectPage,
         ),
       );
     },
@@ -129,18 +110,130 @@ class _Destination {
   final IconData selectedIcon;
 }
 
+const _destinations = <_Destination>[
+  _Destination(
+    'Dashboard',
+    Icons.space_dashboard_outlined,
+    Icons.space_dashboard,
+  ),
+  _Destination('Transactions', Icons.receipt_long_outlined, Icons.receipt_long),
+  _Destination('Budgets', Icons.track_changes_outlined, Icons.track_changes),
+  _Destination('Analytics', Icons.query_stats_outlined, Icons.query_stats),
+  _Destination('Profile', Icons.person_outline, Icons.person),
+];
+
+class FinanceBottomNavigation extends StatelessWidget {
+  const FinanceBottomNavigation({
+    required this.selectedIndex,
+    required this.user,
+    required this.profileImageService,
+    required this.onSelect,
+    super.key,
+  });
+
+  final int selectedIndex;
+  final User user;
+  final ProfileImageService profileImageService;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.financeColors.navigation,
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 72,
+        child: Row(
+          children: List.generate(_destinations.length, (index) {
+            final destination = _destinations[index];
+            final selected = selectedIndex == index;
+            final icon = index == 4
+                ? ProfileAvatar(
+                    userId: user.uid,
+                    initials: _initial(user),
+                    imageUrl: null,
+                    service: profileImageService,
+                    radius: 12,
+                  )
+                : Icon(
+                    selected ? destination.selectedIcon : destination.icon,
+                    size: 22,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : context.financeColors.mutedText,
+                  );
+            return Expanded(
+              child: Semantics(
+                button: true,
+                selected: selected,
+                label: destination.label,
+                child: InkWell(
+                  onTap: () => onSelect(index),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 5,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? context.financeColors.selectedNavigation
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: icon,
+                        ),
+                        const SizedBox(height: 3),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            destination.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: selected
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : context.financeColors.mutedText,
+                              fontSize: 10,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    ),
+  );
+}
+
 class _DesktopNavigation extends StatelessWidget {
   const _DesktopNavigation({
     required this.selectedIndex,
-    required this.destinations,
     required this.user,
+    required this.profileImageService,
     required this.onSelect,
     required this.onSignOut,
   });
 
   final int selectedIndex;
-  final List<_Destination> destinations;
   final User user;
+  final ProfileImageService profileImageService;
   final ValueChanged<int> onSelect;
   final VoidCallback onSignOut;
 
@@ -164,8 +257,8 @@ class _DesktopNavigation extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          ...List.generate(destinations.length, (index) {
-            final destination = destinations[index];
+          ...List.generate(_destinations.length, (index) {
+            final destination = _destinations[index];
             final selected = selectedIndex == index;
             return Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -199,18 +292,12 @@ class _DesktopNavigation extends StatelessWidget {
           const Divider(),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: CircleAvatar(
+            leading: ProfileAvatar(
+              userId: user.uid,
+              initials: _initial(user),
+              imageUrl: null,
+              service: profileImageService,
               radius: 17,
-              backgroundColor: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHigh,
-              child: Text(
-                _initial(user),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
             ),
             title: Text(
               user.displayName?.trim().isNotEmpty == true

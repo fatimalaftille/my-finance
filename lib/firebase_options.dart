@@ -54,7 +54,6 @@ class DefaultFirebaseOptions {
     appId: '1:1000817557855:android:a45aed19fde108e4cc76ea',
     messagingSenderId: '1000817557855',
     projectId: 'tracker-34fa5',
-    storageBucket: 'tracker-34fa5.firebasestorage.app',
   );
 
   static const FirebaseOptions web = FirebaseOptions(
@@ -63,6 +62,5 @@ class DefaultFirebaseOptions {
     messagingSenderId: '1000817557855',
     projectId: 'tracker-34fa5',
     authDomain: 'tracker-34fa5.firebaseapp.com',
-    storageBucket: 'tracker-34fa5.firebasestorage.app',
   );
 }

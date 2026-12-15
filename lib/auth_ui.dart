@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'data/finance_repository.dart';
 import 'firebase.dart';
 import 'pages/app_shell.dart';
+import 'services/profile_image_service.dart';
 import 'theme/appearance.dart';
 
 class AuthGate extends StatefulWidget {
@@ -15,11 +16,13 @@ class AuthGate extends StatefulWidget {
     this.authService,
     this.appearanceSettings,
     this.dataSource,
+    this.profileImageService,
   });
 
   final AuthService? authService;
   final AppearanceSettings? appearanceSettings;
   final FinanceDataSource? dataSource;
+  final ProfileImageService? profileImageService;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -128,6 +131,7 @@ class _AuthGateState extends State<AuthGate> {
         authService: _service,
         appearanceSettings: appearance,
         dataSource: widget.dataSource,
+        profileImageService: widget.profileImageService,
       );
     }
     return _AuthScreen(authService: _service);

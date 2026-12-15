@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:expense_tracker/auth_ui.dart';
 import 'package:expense_tracker/data/finance_repository.dart';
@@ -11,9 +12,12 @@ import 'package:expense_tracker/pages/analytics_page.dart';
 import 'package:expense_tracker/pages/budgets_page.dart';
 import 'package:expense_tracker/pages/dashboard_page.dart';
 import 'package:expense_tracker/pages/transactions_page.dart';
+import 'package:expense_tracker/pages/app_shell.dart';
+import 'package:expense_tracker/services/profile_image_service.dart';
 import 'package:expense_tracker/theme/appearance.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _LayoutAuthService implements AuthService {
@@ -130,6 +134,21 @@ class _LayoutDataSource implements FinanceDataSource {
   Future<void> deleteBudget(String id) async {}
 }
 
+class _LayoutProfileImageService implements ProfileImageService {
+  @override
+  Stream<String?> watchProfileImage(String userId) =>
+      Stream<String?>.value(null);
+
+  @override
+  Future<Uint8List?> loadProfileImage(String imageDataUrl) async => null;
+
+  @override
+  Future<void> saveProfileImage(String userId, Uint8List bytes) async {}
+
+  @override
+  Future<void> removeProfileImage(String userId) async {}
+}
+
 class _MemoryAppearanceSettings extends AppearanceSettings {
   String? _loadedUserId;
   Future<void>? _loadFuture;
@@ -198,7 +217,9 @@ void main() {
     await tester.tap(find.text('Settings').first);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<FinanceBottomNavigation>(find.byType(FinanceBottomNavigation))
+          .selectedIndex,
       4,
     );
 
@@ -209,7 +230,9 @@ void main() {
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Good to see you'), findsNothing);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      tester
+          .widget<FinanceBottomNavigation>(find.byType(FinanceBottomNavigation))
+          .selectedIndex,
       4,
     );
     expect(authService.authStreamReads, 1);
@@ -228,7 +251,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Good to see you'), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(FinanceBottomNavigation), findsNothing);
     expect(find.text('My Finance'), findsOneWidget);
 
     settings.completeLoad();
@@ -248,6 +271,54 @@ void main() {
     expect(authService.authStreamReads, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('mobile navigation labels fit on one line at narrow widths', (
+    tester,
+  ) async {
+    final profileImages = _LayoutProfileImageService();
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final width in [320.0, 360.0, 375.0, 393.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ExpenseTrackerApp.appTheme,
+          home: Scaffold(
+            bottomNavigationBar: FinanceBottomNavigation(
+              selectedIndex: 0,
+              user: _LayoutUser(),
+              profileImageService: profileImages,
+              onSelect: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in [
+        'Dashboard',
+        'Transactions',
+        'Budgets',
+        'Analytics',
+        'Profile',
+      ]) {
+        final labelFinder = find.text(label).first;
+        expect(labelFinder, findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(labelFinder);
+        final renderedLabel = paragraph.text.toPlainText();
+        expect(
+          paragraph.getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: renderedLabel.length),
+          ),
+          hasLength(1),
+          reason: '$label wraps at $width logical pixels',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
 
 Future<void> _pumpAppShell(
@@ -266,6 +337,7 @@ Future<void> _pumpAppShell(
           authService: authService,
           appearanceSettings: settings,
           dataSource: _LayoutDataSource(),
+          profileImageService: _LayoutProfileImageService(),
         ),
       ),
     ),
@@ -293,7 +365,14 @@ Future<void> _checkPagesAtSize(WidgetTester tester, Size size) async {
     MapEntry('Transactions', TransactionsPage(repository: repository)),
     MapEntry('Analytics', AnalyticsPage(repository: repository)),
     MapEntry('Budgets', BudgetsPage(repository: repository)),
-    MapEntry('Save profile', AccountPage(user: user, authService: authService)),
+    MapEntry(
+      'Save profile',
+      AccountPage(
+        user: user,
+        authService: authService,
+        profileImageService: _LayoutProfileImageService(),
+      ),
+    ),
   ];
 
   for (final page in pages) {
@@ -334,6 +413,7 @@ Future<void> _checkAppearanceSettings(
               user: user,
               authService: authService,
               appearanceSettings: settings,
+              profileImageService: _LayoutProfileImageService(),
             ),
           ),
         ),
